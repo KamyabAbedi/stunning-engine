@@ -5,12 +5,14 @@ description = "Presupposition failure in Map Task dialogue, evaluated with VLMs"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "httpx>=0.29.0",
     "polars>=2.2.0",
 ]
 
 [project.scripts]
 render-maps = "presup_maptask.maps:main"
 build-items = "presup_maptask.items:main"
+run-vlm = "presup_maptask.runner:main"
 
 [build-system]
 requires = ["uv_build>=0.13.12,<0.14.0"]

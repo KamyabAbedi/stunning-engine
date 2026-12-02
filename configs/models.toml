@@ -1,0 +1,6 @@
+# One table per model. `hf_id` is what vLLM serves; `extra_body` is merged into
+# every request (here: thinking off, as decided for the main run).
+
+[qwen3_5_9b]
+hf_id = "Qwen/Qwen3.5-9B"
+extra_body = { chat_template_kwargs = { enable_thinking = false } }

@@ -1,0 +1,32 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Tooling caches
+.ruff_cache/
+.pytest_cache/
+__marimo__/
+
+# Editors / OS
+.DS_Store
+.idea/
+
+# Secrets (API keys for the VLMs later)
+.env
+.env.*
+
+# Raw data and model outputs: never commit
+data/raw/*
+data/interim/*
+data/processed/*
+outputs/*
+!data/**/.gitkeep
+!outputs/.gitkeepcommand.txt
+command.txt

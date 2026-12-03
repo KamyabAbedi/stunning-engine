@@ -1,6 +1,10 @@
-# One table per model. `hf_id` is what vLLM serves; `extra_body` is merged into
-# every request (here: thinking off, as decided for the main run).
+# One table per model.
+# hf_id / revision: exact weights (revision = the snapshot hash, for reproducibility)
+# auto_class: transformers class that loads the model with its vision tower
+# chat_template_kwargs: passed to the chat template (here: thinking off, as decided)
 
 [qwen3_5_9b]
 hf_id = "Qwen/Qwen3.5-9B"
-extra_body = { chat_template_kwargs = { enable_thinking = false } }
+revision = "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+auto_class = "AutoModelForMultimodalLM"
+chat_template_kwargs = { enable_thinking = false }

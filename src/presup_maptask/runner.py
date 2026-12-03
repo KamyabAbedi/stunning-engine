@@ -88,6 +88,13 @@ def probe_tasks(probes: pl.DataFrame, maps_dir: Path) -> list[Task]:
     ]
 
 
+def limit_tasks(tasks: Sequence[Task], n: int) -> list[Task]:
+    """Smoke test: the first n reply tasks and the first n probe tasks."""
+    replies = [t for t in tasks if t.kind == "reply"][:n]
+    probes = [t for t in tasks if t.kind == "probe"][:n]
+    return replies + probes
+
+
 # ---------- requests and responses ----------
 
 
@@ -166,6 +173,7 @@ def run(
     out_path: Path,
     model_key: str,
     workers: int = 16,
+    progress_every: int = 25,
 ) -> dict[str, int]:
     """Send every task not yet done; append one record per task (errors included)."""
     done = done_keys(out_path)
@@ -188,6 +196,9 @@ def run(
             except Exception as err:  # recorded and retried on the next run
                 append_record(handle, {"key": task.key, "model": model_key, "error": repr(err)})
                 counts["error"] += 1
+            finished = counts["ok"] + counts["error"]
+            if finished % progress_every == 0 or finished == len(pending):
+                print(f"{time.strftime('%H:%M:%S')} {finished}/{len(pending)} {counts}", flush=True)
     return counts
 
 
@@ -222,14 +233,16 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Run the VLM follower task.")
     parser.add_argument("--model-key", required=True, help="table name in configs/models.toml")
     parser.add_argument("--config", type=Path, default=Path("configs/models.toml"))
-    parser.add_argument("--base-url", default="http://localhost:8000/v1")
+    parser.add_argument("--backend", choices=["transformers", "server"], default="transformers")
+    parser.add_argument("--base-url", default="http://localhost:8000/v1", help="server backend")
     parser.add_argument("--items", type=Path, default=Path("data/processed/items.parquet"))
     parser.add_argument("--hcrc", type=Path, default=Path("data/raw/hcrc/maptaskv2-2/Data"))
     parser.add_argument("--gmmt", type=Path, default=Path("data/raw/gmmt/annotations/assets"))
     parser.add_argument("--maps", type=Path, default=Path("data/interim/maps"))
     parser.add_argument("--out-dir", type=Path, default=Path("outputs"))
     parser.add_argument("--pilot", action="store_true", help="4 items per cell, separate file")
-    parser.add_argument("--workers", type=int, default=16)
+    parser.add_argument("--limit", type=int, help="smoke test: first N replies + N probes")
+    parser.add_argument("--workers", type=int, default=16, help="server backend only")
     parser.add_argument("--dry-run", action="store_true", help="print tasks, send nothing")
     args = parser.parse_args(argv)
 
@@ -241,16 +254,30 @@ def main(argv: Sequence[str] | None = None) -> None:
     tasks += probe_tasks(
         probe_targets(pl.read_csv(args.gmmt / "landmarks_configuration.csv")), args.maps
     )
+    if args.limit:
+        tasks = limit_tasks(tasks, args.limit)
 
-    name = f"{'pilot_' if args.pilot else ''}{PROMPT_VERSION}.jsonl"
-    out_path = args.out_dir / args.model_key / name
+    prefix = "smoke_" if args.limit else "pilot_" if args.pilot else ""
+    out_path = args.out_dir / args.model_key / f"{prefix}{PROMPT_VERSION}.jsonl"
     print(f"{len(tasks)} tasks -> {out_path}", flush=True)
     if args.dry_run:
         for kind in ("reply", "probe"):
             example = next(t for t in tasks if t.kind == kind)
             print(f"\n=== {example.key} | image: {example.image}\n{example.text}")
         return
-    wait_for_server(args.base_url)
-    send = make_sender(args.base_url, config["hf_id"], config.get("extra_body", {}))
-    counts = run(tasks, send, out_path, args.model_key, args.workers)
+
+    template_kwargs = config.get("chat_template_kwargs", {})
+    if args.backend == "server":
+        wait_for_server(args.base_url)
+        extra_body = {"chat_template_kwargs": template_kwargs}
+        send, workers = make_sender(args.base_url, config["hf_id"], extra_body), args.workers
+    else:
+        from presup_maptask.hf_backend import TransformersBackend  # needs the gpu group
+
+        print(f"loading {config['hf_id']} @ {config.get('revision')}", flush=True)
+        send = TransformersBackend(
+            config["hf_id"], config.get("revision"), config["auto_class"], template_kwargs
+        )
+        workers = 1  # one model on one GPU: requests run one after another
+    counts = run(tasks, send, out_path, args.model_key, workers)
     print(counts, flush=True)

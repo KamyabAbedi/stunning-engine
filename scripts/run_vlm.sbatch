@@ -1,0 +1,41 @@
+#!/bin/bash
+# Run the VLM follower task for one model on one H100.
+#
+# usage:  sbatch scripts/run_vlm.sbatch <model-key> [run-vlm options]
+#   smoke: sbatch --time=0-00:40:00 scripts/run_vlm.sbatch qwen3_5_9b --pilot --limit 2
+#   pilot: sbatch --time=0-01:30:00 scripts/run_vlm.sbatch qwen3_5_9b --pilot
+#   full:  sbatch --time=0-06:00:00 scripts/run_vlm.sbatch qwen3_5_9b
+#
+# p_low jobs can be preempted; Slurm requeues them and run-vlm skips finished tasks.
+
+#SBATCH --job-name=presup-vlm
+#SBATCH --partition=p_low
+#SBATCH --nodelist=dgx-h100-em2
+#SBATCH --nodes=1
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64G
+#SBATCH --time=0-01:30:00
+#SBATCH --requeue
+#SBATCH --open-mode=append
+#SBATCH --output=/mnt/nlp-data/home/users/%u/logs/%x-%j.out
+#SBATCH --error=/mnt/nlp-data/home/users/%u/logs/%x-%j.err
+
+set -euo pipefail
+MODEL_KEY=${1:?usage: sbatch scripts/run_vlm.sbatch <model-key> [run-vlm options]}
+shift
+
+export NLP=/mnt/nlp-data/home/users/$USER
+export HF_HOME=$NLP/hf_cache
+export UV_CACHE_DIR=$NLP/uv_cache
+export UV_PYTHON_INSTALL_DIR=$NLP/uv_python
+export HF_HUB_OFFLINE=1        # weights are downloaded beforehand, never inside a GPU job
+export PATH="$HOME/.local/bin:$PATH"
+
+cd "$NLP/presup-maptask"
+echo "=== $(date '+%F %T') host=$(hostname) job=$SLURM_JOB_ID restarts=${SLURM_RESTART_COUNT:-0} commit=$(git rev-parse --short HEAD)"
+nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+
+# --no-sync: use the environment installed once with `uv sync --group gpu`
+uv run --no-sync run-vlm --model-key "$MODEL_KEY" "$@"
+echo "=== $(date '+%F %T') done"

@@ -21,6 +21,7 @@
 #SBATCH --output=/mnt/nlp-data/home/users/%u/logs/%x-%j.out
 #SBATCH --error=/mnt/nlp-data/home/users/%u/logs/%x-%j.err
 
+
 set -euo pipefail
 MODEL_KEY=${1:?usage: sbatch scripts/run_vlm.sbatch <model-key> [run-vlm options]}
 shift
@@ -30,6 +31,7 @@ export HF_HOME=$NLP/hf_cache
 export UV_CACHE_DIR=$NLP/uv_cache
 export UV_PYTHON_INSTALL_DIR=$NLP/uv_python
 export HF_HUB_OFFLINE=1        # weights are downloaded beforehand, never inside a GPU job
+export USE_HUB_KERNELS=NO      # no kernel downloads from the Hub; use built-in PyTorch layers
 export PATH="$HOME/.local/bin:$PATH"
 
 cd "$NLP/presup-maptask"

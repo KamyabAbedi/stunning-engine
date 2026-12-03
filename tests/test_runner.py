@@ -8,6 +8,7 @@ import pytest
 from presup_maptask.runner import (
     Task,
     done_keys,
+    limit_tasks,
     payload,
     pilot_items,
     probe_probabilities,
@@ -122,3 +123,10 @@ def test_pilot_takes_at_most_four_per_cell() -> None:
     counts = dict(pilot.group_by("condition").len().iter_rows())
     assert counts == {"missing": 4, "renamed": 2}
     assert pilot.equals(pilot_items(items))  # same seed, same sample
+
+
+def test_limit_tasks_takes_n_of_each_kind(image: Path) -> None:
+    tasks = [task(f"r{n}", image) for n in range(5)] + [
+        task(f"p{n}", image, kind="probe") for n in range(5)
+    ]
+    assert [t.key for t in limit_tasks(tasks, 2)] == ["r0", "r1", "p0", "p1"]

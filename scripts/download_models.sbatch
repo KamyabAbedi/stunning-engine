@@ -17,7 +17,7 @@ export NLP=/mnt/nlp-data/home/users/$USER
 export HF_HOME=$NLP/hf_cache
 export UV_CACHE_DIR=$NLP/uv_cache
 export UV_PYTHON_INSTALL_DIR=$NLP/uv_python
-export HF_XET_HIGH_PERFORMANCE=1    # more parallel connections for large files
+export HF_HUB_DISABLE_XET=1         # plain HTTP downloads; xet was very slow on this network
 export PATH="$HOME/.local/bin:$PATH"
 
 for model in "$@"; do

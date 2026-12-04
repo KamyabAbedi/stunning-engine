@@ -197,7 +197,7 @@ def run(
                 append_record(handle, {"key": task.key, "model": model_key, "error": repr(err)})
                 counts["error"] += 1
             finished = counts["ok"] + counts["error"]
-            if finished % progress_every == 0 or finished == len(pending):
+            if finished <= 5 or finished % progress_every == 0 or finished == len(pending):
                 print(f"{time.strftime('%H:%M:%S')} {finished}/{len(pending)} {counts}", flush=True)
     return counts
 
@@ -275,9 +275,11 @@ def main(argv: Sequence[str] | None = None) -> None:
         from presup_maptask.hf_backend import TransformersBackend  # needs the gpu group
 
         print(f"loading {config['hf_id']} @ {config.get('revision')}", flush=True)
+        started = time.monotonic()
         send = TransformersBackend(
             config["hf_id"], config.get("revision"), config["auto_class"], template_kwargs
         )
+        print(f"loaded in {time.monotonic() - started:.0f}s", flush=True)
         workers = 1  # one model on one GPU: requests run one after another
     counts = run(tasks, send, out_path, args.model_key, workers)
     print(counts, flush=True)

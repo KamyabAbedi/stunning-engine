@@ -43,3 +43,8 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra -q"
+
+
+[tool.ruff.lint.per-file-ignores]
+# marimo cells end with a bare expression to display it, and markdown tables run long
+"notebooks/*" = ["B018", "E501"]

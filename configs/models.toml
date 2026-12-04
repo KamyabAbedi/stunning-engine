@@ -8,3 +8,14 @@ hf_id = "Qwen/Qwen3.5-9B"
 revision = "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
 auto_class = "AutoModelForMultimodalLM"
 chat_template_kwargs = { enable_thinking = false }
+
+[gemma4_12b]
+hf_id = "google/gemma-4-12B-it"
+revision = "43c9d014b231474fa7212dbb48a762566c2b255d"
+auto_class = "AutoModelForImageTextToText"
+chat_template_kwargs = { enable_thinking = false }
+
+[molmo2_o_7b]
+hf_id = "allenai/Molmo2-O-7B"
+revision = "784410650d12be9bc086118fdefa32d2c3bced86"
+auto_class = "AutoModelForImageTextToText"

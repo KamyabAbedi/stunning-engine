@@ -36,13 +36,14 @@ export PATH="$HOME/.local/bin:$PATH"
 
 cd "$NLP/presup-maptask"
 # Copy the model to the node's local disk: loading straight from network storage is too slow.
-HF_ID=$(uv run --no-sync python -c "import tomllib; print(tomllib.load(open('configs/models.toml','rb'))['$MODEL_KEY']['hf_id'])")
+read -r HF_ID REVISION < <(uv run --no-sync python -c "import tomllib; c = tomllib.load(open('configs/models.toml','rb'))['$MODEL_KEY']; print(c['hf_id'], c['revision'])")
 MODEL_DIR="models--${HF_ID//\//--}"
 LOCAL_HUB=/tmp/$USER/hf_hub
 mkdir -p "$LOCAL_HUB"
 df -h /tmp | tail -1
 echo "=== $(date '+%T') copying $MODEL_DIR to local disk"
-cp -rL "$HF_HOME/hub/$MODEL_DIR" "$LOCAL_HUB/"
+mkdir -p "$LOCAL_HUB/$MODEL_DIR/snapshots"
+cp -rL "$HF_HOME/hub/$MODEL_DIR/snapshots/$REVISION" "$LOCAL_HUB/$MODEL_DIR/snapshots/"
 echo "=== $(date '+%T') copy done ($(du -sh "$LOCAL_HUB/$MODEL_DIR" | cut -f1))"
 export HF_HUB_CACHE=$LOCAL_HUB
 trap 'rm -rf "$LOCAL_HUB/$MODEL_DIR"' EXIT

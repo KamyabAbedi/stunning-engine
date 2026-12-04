@@ -42,7 +42,7 @@ LOCAL_HUB=/tmp/$USER/hf_hub
 mkdir -p "$LOCAL_HUB"
 df -h /tmp | tail -1
 echo "=== $(date '+%T') copying $MODEL_DIR to local disk"
-cp -a "$HF_HOME/hub/$MODEL_DIR" "$LOCAL_HUB/"
+cp -rL "$HF_HOME/hub/$MODEL_DIR" "$LOCAL_HUB/"
 echo "=== $(date '+%T') copy done ($(du -sh "$LOCAL_HUB/$MODEL_DIR" | cut -f1))"
 export HF_HUB_CACHE=$LOCAL_HUB
 trap 'rm -rf "$LOCAL_HUB/$MODEL_DIR"' EXIT

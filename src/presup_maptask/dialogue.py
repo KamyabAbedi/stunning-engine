@@ -73,3 +73,20 @@ def build_context(
     if not turns or turns[-1].speaker != "g":
         raise ValueError(f"Context does not end in a giver turn (mention at {ref_start})")
     return turns if mode == ContextMode.FULL else turns[-1:]
+
+
+def next_follower_turn(words: dict[str, list[Word]], ref_end: float) -> Turn | None:
+    """What the human follower actually said next: their first turn after the reference.
+
+    Starts at the same cut as build_context (first follower word starting at or after the
+    reference end) and runs until the giver speaks again.
+    """
+    after = [w for w in words["f"] if w.start is not None and w.start >= ref_end]
+    if not after:
+        return None
+    cut = min(w.start for w in after)
+    merged = sorted(
+        [(s, w) for s in ("g", "f") for w in words[s] if w.start is not None and w.start >= cut],
+        key=lambda sw: (sw[1].start, sw[0] != "f"),
+    )
+    return to_turns(merged)[0]

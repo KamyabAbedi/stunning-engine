@@ -61,3 +61,25 @@ def test_giver_monologue_runs_to_end_when_follower_never_replies() -> None:
     words = {"g": WORDS["g"], "f": [w("right", 2.0)]}
     turns = build_context(words, *MENTION, mode=ContextMode.TARGET)
     assert turns[0].text.endswith("left later")
+
+
+def test_next_follower_turn_is_first_follower_turn_after_reference():
+    from presup_maptask.dialogue import next_follower_turn
+    from presup_maptask.hcrc import Word
+
+    def w(i, text, start):
+        return Word(f"w{i}", text, start, start + 0.2, 1)
+
+    words = {
+        "g": [
+            w(1, "go", 0.0),
+            w(2, "past", 0.3),
+            w(3, "the", 0.6),
+            w(4, "mill", 0.9),
+            w(9, "right", 3.0),
+        ],
+        "f": [w(5, "earlier", 0.1), w(6, "no", 1.5), w(7, "mill", 1.8), w(8, "later", 3.5)],
+    }
+    turn = next_follower_turn(words, ref_end=1.1)
+    assert (turn.speaker, turn.text) == ("f", "no mill")
+    assert next_follower_turn(words, ref_end=10.0) is None

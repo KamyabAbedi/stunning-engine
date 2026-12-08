@@ -39,3 +39,11 @@ def test_done_keys_retries_rows_without_code(tmp_path):
     p = tmp_path / "out.jsonl"
     p.write_text(json.dumps({"key": "a", "code": None}) + "\n")
     assert done_keys(p) == set()
+
+
+def test_pin_date_replaces_template_date():
+    from presup_maptask.coding_run import pin_date
+
+    text = "Knowledge cutoff: 2024-06\nCurrent date: 2027-03-01\n\nReasoning: low"
+    assert "Current date: 2026-12-08\n" in pin_date(text, "2026-12-08")
+    assert pin_date(text, None) == text

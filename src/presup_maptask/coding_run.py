@@ -16,11 +16,17 @@ from presup_maptask.coder import CODER_VERSION, coder_prompt, parse_code
 
 FINAL_MARKER = "<|channel|>final<|message|>"
 _SPECIAL = re.compile(r"<\|[a-z_]+\|>")
+_DATE_LINE = re.compile(r"Current date: \d{4}-\d{2}-\d{2}")
 
 
 def final_text(raw: str) -> str:
     """Keep only the final answer of a harmony-format reply, without special tokens."""
     return _SPECIAL.sub("", raw.rsplit(FINAL_MARKER, 1)[-1]).strip()
+
+
+def pin_date(text: str, date: str | None) -> str:
+    """Replace the date the chat template stamps into the prompt, so prompts never change."""
+    return _DATE_LINE.sub(f"Current date: {date}", text) if date else text
 
 
 def sample_input(path: Path) -> pl.DataFrame:
@@ -35,6 +41,7 @@ def sample_input(path: Path) -> pl.DataFrame:
 
 
 def done_keys(path: Path) -> set[str]:
+    """Keys already coded; rows with an error or without a code are retried."""
     if not path.exists():
         return set()
     keys = set()
@@ -72,32 +79,26 @@ class TextBackend:
             from transformers import Mxfp4Config
 
             extra["quantization_config"] = Mxfp4Config(dequantize=True)
-
         self.tok = AutoTokenizer.from_pretrained(hf_id, revision=revision)
         self.model = AutoModelForCausalLM.from_pretrained(
             hf_id, revision=revision, dtype="auto", device_map="cuda", **extra
         )
         self.kwargs = dict(chat_template_kwargs or {})
-        if fixed_date:  # the template stamps today's date into the prompt; pin it
-            self.kwargs["strftime_now"] = lambda fmt: fixed_date
         self.max_new_tokens = max_new_tokens
-
-    def _messages(self, prompt: str) -> list[dict]:
-        return [{"role": "user", "content": prompt}]
+        self.fixed_date = fixed_date
 
     def render(self, prompt: str) -> str:
-        return self.tok.apply_chat_template(
-            self._messages(prompt), add_generation_prompt=True, tokenize=False, **self.kwargs
+        text = self.tok.apply_chat_template(
+            [{"role": "user", "content": prompt}],
+            add_generation_prompt=True,
+            tokenize=False,
+            **self.kwargs,
         )
+        return pin_date(text, self.fixed_date)
 
     def __call__(self, prompt: str) -> str:
-        inputs = self.tok.apply_chat_template(
-            self._messages(prompt),
-            add_generation_prompt=True,
-            return_dict=True,
-            return_tensors="pt",
-            **self.kwargs,
-        ).to(self.model.device)
+        inputs = self.tok(self.render(prompt), add_special_tokens=False, return_tensors="pt")
+        inputs = inputs.to(self.model.device)
         out = self.model.generate(**inputs, max_new_tokens=self.max_new_tokens, do_sample=False)
         new = out[0, inputs["input_ids"].shape[1] :]
         return self.tok.decode(new, skip_special_tokens=False)

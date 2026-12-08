@@ -43,7 +43,7 @@ def done_keys(path: Path) -> set[str]:
             rec = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if "error" not in rec:
+        if "error" not in rec and rec.get("code") is not None:
             keys.add(rec["key"])
     return keys
 
@@ -57,7 +57,13 @@ def append_record(path: Path, rec: dict) -> None:
 
 class TextBackend:
     def __init__(
-        self, hf_id, revision, chat_template_kwargs=None, max_new_tokens=512, mxfp4_dequantize=False
+        self,
+        hf_id,
+        revision,
+        chat_template_kwargs=None,
+        max_new_tokens=512,
+        mxfp4_dequantize=False,
+        fixed_date=None,
     ):
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -71,7 +77,9 @@ class TextBackend:
         self.model = AutoModelForCausalLM.from_pretrained(
             hf_id, revision=revision, dtype="auto", device_map="cuda", **extra
         )
-        self.kwargs = chat_template_kwargs or {}
+        self.kwargs = dict(chat_template_kwargs or {})
+        if fixed_date:  # the template stamps today's date into the prompt; pin it
+            self.kwargs["strftime_now"] = lambda fmt: fixed_date
         self.max_new_tokens = max_new_tokens
 
     def _messages(self, prompt: str) -> list[dict]:
@@ -127,6 +135,7 @@ def main(argv: list[str] | None = None) -> None:
         cfg.get("chat_template_kwargs"),
         cfg["max_new_tokens"],
         cfg.get("mxfp4_dequantize", False),
+        cfg.get("fixed_date"),
     )
     print(f"loaded in {time.time() - t0:.0f}s", flush=True)
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -33,3 +33,9 @@ def test_done_keys_skips_errors_and_garbage(tmp_path):
         + '{"key": "c", "co'
     )
     assert done_keys(p) == {"a"}
+
+
+def test_done_keys_retries_rows_without_code(tmp_path):
+    p = tmp_path / "out.jsonl"
+    p.write_text(json.dumps({"key": "a", "code": None}) + "\n")
+    assert done_keys(p) == set()

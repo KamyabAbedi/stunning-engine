@@ -56,12 +56,20 @@ def append_record(path: Path, rec: dict) -> None:
 
 
 class TextBackend:
-    def __init__(self, hf_id, revision, chat_template_kwargs=None, max_new_tokens=512):
+    def __init__(
+        self, hf_id, revision, chat_template_kwargs=None, max_new_tokens=512, mxfp4_dequantize=False
+    ):
         from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        extra = {}
+        if mxfp4_dequantize:  # unpack 4-bit weights to bf16: no hub kernels needed offline
+            from transformers import Mxfp4Config
+
+            extra["quantization_config"] = Mxfp4Config(dequantize=True)
 
         self.tok = AutoTokenizer.from_pretrained(hf_id, revision=revision)
         self.model = AutoModelForCausalLM.from_pretrained(
-            hf_id, revision=revision, dtype="auto", device_map="cuda"
+            hf_id, revision=revision, dtype="auto", device_map="cuda", **extra
         )
         self.kwargs = chat_template_kwargs or {}
         self.max_new_tokens = max_new_tokens
@@ -114,7 +122,11 @@ def main(argv: list[str] | None = None) -> None:
     t0 = time.time()
     print("loading", cfg["hf_id"], cfg["revision"], flush=True)
     backend = TextBackend(
-        cfg["hf_id"], cfg["revision"], cfg.get("chat_template_kwargs"), cfg["max_new_tokens"]
+        cfg["hf_id"],
+        cfg["revision"],
+        cfg.get("chat_template_kwargs"),
+        cfg["max_new_tokens"],
+        cfg.get("mxfp4_dequantize", False),
     )
     print(f"loaded in {time.time() - t0:.0f}s", flush=True)
     out.parent.mkdir(parents=True, exist_ok=True)

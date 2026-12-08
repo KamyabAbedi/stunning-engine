@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from enum import StrEnum
 
-CODER_VERSION = "c1"
+CODER_VERSION = "c2"
 
 
 class Code(StrEnum):
@@ -44,16 +44,28 @@ a backchannel after a statement, or talk only about other landmarks.
 Go through the codes in this order and pick the first that applies: \
 OTHER, FLAG, CLARIFY, REMAP, CONFIRM, ACCOMMODATE, IGNORE.
 
+Tie-break rules:
+- The reply says the target is not there and also asks a question: FLAG, not CLARIFY.
+- The reply offers a different landmark as a question ("the brown barn?"): CLARIFY, \
+not REMAP. REMAP is only for a different landmark used or named without a question.
+- The reply is unsure only about its own position near the target ("not sure if I'm \
+near it yet"): ACCOMMODATE, not CLARIFY.
+- The giver asks about the target and the reply is yes, mmhmm or uh-huh, even hedged \
+("I think I have it"): CONFIRM.
+
 Answer in exactly two lines:
 REASON: <one short sentence>
 CODE: <one code>"""
 
 EXAMPLES: list[tuple[str, str, str, str]] = [
-    # (target, giver turn, reply, code) -- invented, not from the coded sample
+    # (target, giver turn, reply, code) -- invented, not from any coded sample
     ("windmill", "have you got a windmill", "no, there's no windmill on my map", "FLAG"),
+    ("windmill", "go past the windmill", "I don't have a windmill. Where is it?", "FLAG"),
     ("stone bridge", "go left of the stone bridge", "the stone bridge? where is it?", "CLARIFY"),
+    ("red barn", "go round the red barn", "the brown barn?", "CLARIFY"),
     ("red barn", "have you got the red barn", "I have a brown barn.", "REMAP"),
     ("lighthouse", "do you have a lighthouse", "mmhmm", "CONFIRM"),
+    ("lighthouse", "have you got the lighthouse", "uh-huh, I think so", "CONFIRM"),
     ("lighthouse", "go round the lighthouse", "mmhmm", "IGNORE"),
     (
         "lighthouse",

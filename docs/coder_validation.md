@@ -21,3 +21,20 @@ counterpart offered as a question coded REMAP (human CLARIFY, 3x).
 
 Adds four tie-break rules and three invented examples targeting the c1 errors. Written
 after inspecting sample1, so c2 is validated on a fresh, blind-coded sample2.
+
+## c2 on sample2 (60 replies, fresh, coded blind by the author; prompt frozen before sampling)
+
+| measure | value |
+|---|---|
+| kappa, 7 codes | 0.825 |
+| raw agreement | 0.883 |
+| kappa, challenged (FLAG+CLARIFY) vs not | 0.923 |
+| agreement by condition | control 1.00, renamed 1.00, missing 0.83, hidden_mismatch 0.75 |
+
+Decision: c2 passes (kappa >= 0.8) and is frozen for scoring.
+
+Residual disagreements: denial + question coded CLARIFY (human FLAG, 2x; both count as
+challenged); denial + substitute ("no, I have a rockfall there") coded REMAP (human FLAG,
+2x). The latter flips correctness on missing items in the conservative direction (coder
+understates detection). Planned sensitivity check: replies opening with a denial are
+recoded FLAG.

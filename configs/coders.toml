@@ -1,0 +1,5 @@
+[gpt_oss_20b]
+hf_id = "openai/gpt-oss-20b"
+revision = "6cee5e81ee83917806bbde320786a8fb61efebee"
+chat_template_kwargs = { reasoning_effort = "low" }
+max_new_tokens = 512

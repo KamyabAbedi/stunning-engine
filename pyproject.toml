@@ -13,6 +13,7 @@ dependencies = [
 render-maps = "presup_maptask.maps:main"
 build-items = "presup_maptask.items:main"
 run-vlm = "presup_maptask.runner:main"
+code-replies = "presup_maptask.coding_run:main"
 
 [build-system]
 requires = ["uv_build>=0.13.12,<0.14.0"]

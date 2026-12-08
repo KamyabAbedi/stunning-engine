@@ -7,7 +7,6 @@ app = marimo.App(width="medium")
 @app.cell
 def _():
     import warnings
-    from pathlib import Path
 
     import marimo as mo
     import polars as pl

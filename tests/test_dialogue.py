@@ -83,3 +83,31 @@ def test_next_follower_turn_is_first_follower_turn_after_reference():
     turn = next_follower_turn(words, ref_end=1.1)
     assert (turn.speaker, turn.text) == ("f", "no mill")
     assert next_follower_turn(words, ref_end=10.0) is None
+
+
+def test_follower_turns_after_gives_giver_words_between():
+    from presup_maptask.dialogue import follower_turns_after
+    from presup_maptask.hcrc import Word
+
+    def w(i, text, start):
+        return Word(f"w{i}", text, start, start + 0.2, 1)
+
+    words = {
+        "g": [
+            w(1, "go", 0.0),
+            w(2, "past", 0.3),
+            w(3, "mill", 0.9),
+            w(4, "right", 3.0),
+            w(5, "ok", 5.0),
+        ],
+        "f": [
+            w(6, "earlier", 0.1),
+            w(7, "no", 1.5),
+            w(8, "mill", 1.8),
+            w(9, "yes", 4.0),
+            w(10, "later", 6.0),
+        ],
+    }
+    turns = follower_turns_after(words, ref_end=1.1, n=2)
+    assert [(g, t.text) for g, t in turns] == [("", "no mill"), ("right", "yes")]
+    assert follower_turns_after(words, ref_end=10.0) == []

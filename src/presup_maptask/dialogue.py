@@ -90,3 +90,32 @@ def next_follower_turn(words: dict[str, list[Word]], ref_end: float) -> Turn | N
         key=lambda sw: (sw[1].start, sw[0] != "f"),
     )
     return to_turns(merged)[0]
+
+
+def follower_turns_after(
+    words: dict[str, list[Word]], ref_end: float, n: int = 2
+) -> list[tuple[str, Turn]]:
+    """The follower's first n turns after the reference, each with the giver's words just before it.
+
+    Same cut as next_follower_turn. The first turn's giver text is empty: the target turn is its
+    context.
+    """
+    after = [w for w in words["f"] if w.start is not None and w.start >= ref_end]
+    if not after:
+        return []
+    cut = min(w.start for w in after)
+    merged = sorted(
+        [(s, w) for s in ("g", "f") for w in words[s] if w.start is not None and w.start >= cut],
+        key=lambda sw: (sw[1].start, sw[0] != "f"),
+    )
+    out: list[tuple[str, Turn]] = []
+    giver: list[str] = []
+    for turn in to_turns(merged):
+        if turn.speaker == "g":
+            giver.append(turn.text)
+            continue
+        out.append((" ".join(giver), turn))
+        giver = []
+        if len(out) == n:
+            break
+    return out

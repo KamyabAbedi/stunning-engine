@@ -38,3 +38,10 @@ challenged); denial + substitute ("no, I have a rockfall there") coded REMAP (hu
 2x). The latter flips correctness on missing items in the conservative direction (coder
 understates detection). Planned sensitivity check: replies opening with a denial are
 recoded FLAG.
+
+## Full scoring run (c2, job 748140)
+
+7,427 replies (6,366 model replies + 1,061 human follower turns), 4 h 48 min, 0 errors.
+1 reply got no code (the coder hit the 1,024-token limit while reasoning) and was coded by
+the author: `qwen3_5_9b|reply:full:q4ec8:m10_great_lake` -> ACCOMMODATE. Manual codes live in
+`data/interim/coding/manual_codes.csv` and override the coder in the analysis.

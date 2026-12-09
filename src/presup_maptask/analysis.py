@@ -131,6 +131,7 @@ def main() -> None:
     no_probe = d.filter(pl.col("source") != "human")["probe_answer"].is_null().sum()
     print(f"rows {d.height} | without code {no_code} | models without probe {no_probe}")
     d.write_parquet("data/processed/scored.parquet")
+    d.write_csv("data/processed/scored.csv")  # for scripts/glmm.R
 
     print("\n1. Challenged (FLAG+CLARIFY) by condition, source, context")
     print(rate_table(d, ["condition", "source", "context_mode"]))

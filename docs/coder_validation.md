@@ -45,3 +45,21 @@ recoded FLAG.
 1 reply got no code (the coder hit the 1,024-token limit while reasoning) and was coded by
 the author: `qwen3_5_9b|reply:full:q4ec8:m10_great_lake` -> ACCOMMODATE. Manual codes live in
 `data/interim/coding/manual_codes.csv` and override the coder in the analysis.
+
+## Coder on human follower turns (30 first turns, coded blind by the author)
+
+| measure | value |
+|---|---|
+| kappa, 7 codes | 0.652 |
+| raw agreement | 0.733 |
+| kappa, challenged vs not | 0.714 |
+| raw agreement, challenged vs not | 0.867 |
+| agreement by condition | missing 0.92, renamed 0.83, control 0.67, hidden_mismatch 0.33 |
+
+Lower than on model replies: human turns are short and disfluent ("eh", "okay", "no").
+Of 8 disagreements, 4 stay on the same side of challenged (fillers coded IGNORE vs OTHER,
+CONFIRM vs ACCOMMODATE/IGNORE). 4 cross it: 3 human challenges missed by the coder ("no",
+"no i've got X", "y-- i just a remote village") and 1 added. The coder therefore slightly
+undercounts human challenges; the denial recode corrects 2 of the 3 misses. Human
+comparisons are reported under the original coding (lower bound), the denial recode, and
+the two-turn window.

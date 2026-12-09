@@ -85,5 +85,30 @@ em3 <- emmeans(m3, ~ overtness | source, type = "response")
 print(em3)
 out(em3, "m3_probabilities.csv")
 
+# ---- Robustness: M1 and M1-trend with alternative outcomes ----
+robust <- function(outcome, label) {
+  header(paste("Robustness:", label))
+  rd <- m1d
+  rd$y <- to01(rd[[outcome]])
+  cat("challenge rate by source:\n")
+  print(round(tapply(rd$y, rd$source, mean), 3))
+  f <- glmer(y ~ source * overtness + (1 | location) + (1 | dialogue),
+             data = rd, family = binomial, control = ctl)
+  fa <- glmer(y ~ source + overtness + (1 | location) + (1 | dialogue),
+              data = rd, family = binomial, control = ctl)
+  ft <- glmer(y ~ source + overt_num + (1 | location) + (1 | dialogue),
+              data = rd, family = binomial, control = ctl)
+  cat("singular fit:", isSingular(f), "\n")
+  cat("LRT, does the overtness effect differ between sources?\n")
+  print(anova(fa, f))
+  print(round(summary(ft)$coefficients, 4))
+  cat("odds ratio per overtness step:", round(exp(fixef(ft)[["overt_num"]]), 3), "\n")
+  em <- emmeans(f, ~ overtness | source, type = "response")
+  print(em)
+  out(em, paste0("robust_", outcome, ".csv"))
+}
+robust("challenged_denial", "replies opening with a denial count as challenged")
+robust("challenged_2turn", "human follower challenges within two turns")
+
 header("session")
 print(sessionInfo())

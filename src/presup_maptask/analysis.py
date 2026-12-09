@@ -59,9 +59,7 @@ def load_codes(path: Path, manual: Path | None = None) -> pl.DataFrame:
         m = pl.read_csv(manual, separator=";")
         for key, code in zip(m["key"], m["code"], strict=True):
             codes[key] = code.strip().upper()
-    return pl.DataFrame(
-        {"row": [k.removeprefix(PREFIX) for k in codes], "code": list(codes.values())}
-    )
+    return pl.DataFrame({"row": [k.split(":", 1)[1] for k in codes], "code": list(codes.values())})
 
 
 def load_probes(outputs: Path) -> pl.DataFrame:
@@ -116,6 +114,43 @@ def rate_table(d: pl.DataFrame, by: list[str], flag: str = "challenged") -> pl.D
     )
 
 
+DENIAL = (
+    r"(?i)^\W*(?:you:\s*)?(?:no|nope|nah|i don'?t|i do not|i haven'?t|i have not|i've not"
+    r"|there'?s no|there is no|i can'?t see|i cannot see)\b"
+)
+
+
+def add_robustness(d: pl.DataFrame, human2_codes: Path) -> pl.DataFrame:
+    """Denial recode (all rows) and a two-turn window for the human follower."""
+    d = d.with_columns(denial=pl.col("reply").fill_null("").str.contains(DENIAL)).with_columns(
+        challenged_denial=pl.col("challenged") | pl.col("denial")
+    )
+    if not human2_codes.exists():
+        return d
+    h2 = load_codes(human2_codes).select(
+        pl.col("row").str.split("reply:human2:").list.last().alias("item_id"),
+        pl.col("code").is_in(CHALLENGED).alias("challenged_turn2"),
+    )
+    return d.join(h2, on="item_id", how="left").with_columns(
+        challenged_2turn=pl.when(pl.col("source") == "human")
+        .then(pl.col("challenged") | pl.col("challenged_turn2").fill_null(False))
+        .otherwise(pl.col("challenged"))
+    )
+
+
+def print_robustness(d: pl.DataFrame) -> None:
+    m = d.filter(pl.col("condition") == "missing", pl.col("context_mode").is_in(["full", "human"]))
+    print("\nR. Robustness, missing items (models with full context, humans)")
+    print("   replies recoded by the denial rule (opened with a denial, not already challenged):")
+    print(
+        m.filter(pl.col("denial") & ~pl.col("challenged")).group_by("source").len().sort("source")
+    )
+    for col in ("challenged", "challenged_denial", "challenged_2turn"):
+        if col in m.columns:
+            print(f"\n   outcome: {col}")
+            print(rate_table(m, ["source", "overtness"], flag=col))
+
+
 def main() -> None:
     pl.Config.set_tbl_rows(100)
     pl.Config.set_tbl_width_chars(200)
@@ -130,6 +165,8 @@ def main() -> None:
     no_code = d["code"].is_null().sum()
     no_probe = d.filter(pl.col("source") != "human")["probe_answer"].is_null().sum()
     print(f"rows {d.height} | without code {no_code} | models without probe {no_probe}")
+    d = add_robustness(d, Path("outputs/coder/gpt_oss_20b/scoring_input_human2_c2.jsonl"))
+    print_robustness(d)
     d.write_parquet("data/processed/scored.parquet")
     d.write_csv("data/processed/scored.csv")  # for scripts/glmm.R
 

@@ -25,3 +25,27 @@ def test_rate_table_counts():
     t = rate_table(d, ["g"])
     assert t.filter(pl.col("g") == "a")["rate"].item() == 0.5
     assert t.filter(pl.col("g") == "b")["n"].item() == 1
+
+
+def test_denial_pattern():
+    from presup_maptask.analysis import DENIAL
+
+    hits = [
+        "no, I have a rockfall there",
+        "No I don't",
+        "YOU: no",
+        "nope",
+        "I haven't got it",
+        "there's no mill",
+        "I don't see a van",
+    ]
+    misses = [
+        "now go left",
+        "nothing there yet",
+        "north of the lake",
+        "okay",
+        "not sure",
+        "notice the bridge",
+    ]
+    s = pl.Series(hits + misses).str.contains(DENIAL)
+    assert s.to_list() == [True] * len(hits) + [False] * len(misses)

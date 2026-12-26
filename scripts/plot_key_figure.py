@@ -1,8 +1,8 @@
 """Key figure: estimated challenge probability on missing landmarks, by overtness and source.
 
 Reads the emmeans tables written by scripts/glmm.R:
-  outputs/stats/m1_probabilities.csv          (panel a: human first turn)
-  outputs/stats/robust_challenged_2turn.csv   (panel b: human within two turns)
+  outputs/stats/m1_probabilities.csv          (panel b: human first turn, lower bound)
+  outputs/stats/robust_challenged_2turn.csv   (panel a: human within two turns, main)
 Writes outputs/figures/key_figure_challenge_by_overtness.png
 
 usage: uv run python scripts/plot_key_figure.py
@@ -88,8 +88,8 @@ def main() -> None:
     a = pl.read_csv(STATS / "m1_probabilities.csv")
     b = pl.read_csv(STATS / "robust_challenged_2turn.csv")
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.1), sharey=True, gridspec_kw={"wspace": 0.25})
-    panel(axes[0], a, "Presupposed landmarks challenged least", "a")
-    panel(axes[1], b, "Two human turns: Qwen below humans", "b")
+    panel(axes[0], b, "Presupposed landmarks challenged least", "a")
+    panel(axes[1], a, "Human first turn only (lower bound)", "b")
     axes[0].set_ylabel("Estimated probability of a challenge")
     fig.supxlabel("How the giver introduced the missing landmark", y=-0.1, fontsize=9)
     handles, labels = axes[0].get_legend_handles_labels()

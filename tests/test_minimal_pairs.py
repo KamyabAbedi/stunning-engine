@@ -60,3 +60,25 @@ def test_mass_nouns():
     assert giver_turn("cavalry", Form.ASKED) == "have you got any cavalry?"
     assert giver_turn("farmed land", Form.ASSERTED) == "there's some farmed land"
     assert giver_turn("cavalry", Form.PRESUPPOSED) == "go past the cavalry"
+
+
+def test_scoring_rows_use_the_template_as_giver_turn():
+    from presup_maptask.minimal_pairs import scoring_rows
+
+    items = pl.DataFrame({"item_id": ["d1:van"], "name": ["parked van"]})
+    records = [
+        {
+            "kind": "reply",
+            "model": "m",
+            "key": "mp:asked:d1:van",
+            "item_id": "d1:van",
+            "form": "asked",
+            "condition": "missing",
+            "text": "no, I don't have one",
+        },
+        {"kind": "probe", "model": "m", "key": "probe:x"},
+    ]
+    out = scoring_rows(records, items)
+    assert out.height == 1
+    assert out["row"].item() == "m|mp:asked:d1:van"
+    assert out["giver_turn"].item() == "have you got a parked van?"

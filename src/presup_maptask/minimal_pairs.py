@@ -102,3 +102,27 @@ def minimal_pair_tasks(items: pl.DataFrame, hcrc_dir: Path, maps_dir: Path) -> l
                 )
             )
     return tasks
+
+
+def scoring_rows(records: list[dict], items: pl.DataFrame) -> pl.DataFrame:
+    """Coder input for minimal-pair replies: the giver turn is the rewritten template."""
+    names = dict(zip(items["item_id"], items["name"], strict=True))
+    rows = []
+    for r in records:
+        if r.get("kind") != "reply" or r.get("form") is None:
+            continue
+        name = names[r["item_id"]]
+        rows.append(
+            {
+                "row": f"{r['model']}|{r['key']}",
+                "source": r["model"],
+                "context_mode": "mp",
+                "item_id": r["item_id"],
+                "form": r["form"],
+                "condition": r["condition"],
+                "landmark": name,
+                "giver_turn": giver_turn(name, Form(r["form"])),
+                "reply": r.get("text") or "",
+            }
+        )
+    return pl.DataFrame(rows)

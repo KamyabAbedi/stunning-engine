@@ -244,24 +244,33 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--limit", type=int, help="smoke test: first N replies + N probes")
     parser.add_argument("--workers", type=int, default=16, help="server backend only")
     parser.add_argument("--dry-run", action="store_true", help="print tasks, send nothing")
+    parser.add_argument(
+        "--minimal-pairs", action="store_true", help="3 rewritten forms per item, separate file"
+    )
     args = parser.parse_args(argv)
 
     config = tomllib.loads(args.config.read_text())[args.model_key]
     items = pl.read_parquet(args.items)
     if args.pilot:
         items = pilot_items(items)
-    tasks = reply_tasks(items, args.hcrc, args.maps, list(ContextMode))
-    tasks += probe_tasks(
-        probe_targets(pl.read_csv(args.gmmt / "landmarks_configuration.csv")), args.maps
-    )
+    if args.minimal_pairs:
+        from presup_maptask.minimal_pairs import minimal_pair_tasks, select_items
+
+        tasks = minimal_pair_tasks(select_items(items), args.hcrc, args.maps)
+    else:
+        tasks = reply_tasks(items, args.hcrc, args.maps, list(ContextMode))
+        tasks += probe_tasks(
+            probe_targets(pl.read_csv(args.gmmt / "landmarks_configuration.csv")), args.maps
+        )
     if args.limit:
         tasks = limit_tasks(tasks, args.limit)
 
     prefix = "smoke_" if args.limit else "pilot_" if args.pilot else ""
+    prefix += "mp_" if args.minimal_pairs else ""
     out_path = args.out_dir / args.model_key / f"{prefix}{PROMPT_VERSION}.jsonl"
     print(f"{len(tasks)} tasks -> {out_path}", flush=True)
     if args.dry_run:
-        for kind in ("reply", "probe"):
+        for kind in sorted({t.kind for t in tasks}):
             example = next(t for t in tasks if t.kind == kind)
             print(f"\n=== {example.key} | image: {example.image}\n{example.text}")
         return
